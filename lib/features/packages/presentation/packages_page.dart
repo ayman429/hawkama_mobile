@@ -25,21 +25,19 @@ class PackagesPage extends StatelessWidget {
         if (state.packages == null)
           const SkeletonRows()
         else
-          for (final package in state.packages!)
-            _PackageCard(
+          ...state.packages!.map((package) {
+            final subscription = state.subscriptions
+                .where(
+                    (item) => item.isActive && item.package.id == package.id)
+                .firstOrNull;
+            return _PackageCard(
               pkg: package,
-              current: state.subscriptions
-                  .where((item) => item.isActive)
-                  .map((item) => item.package.id)
-                  .contains(package.id),
-              subscription: state.subscriptions
-                  .where((item) => item.isActive && item.package.id == package.id)
-                  .firstOrNull,
+              current: subscription != null,
+              subscription: subscription,
               onPick: () {
                 final draft = context.read<BookingDraftCubit>();
-                final active = subscription;
-                if (active != null && active.canBook) {
-                  draft.startFromSubscription(active);
+                if (subscription != null && subscription.canBook) {
+                  draft.startFromSubscription(subscription);
                   context.push(AppRoutes.consultants);
                   return;
                 }
@@ -48,7 +46,8 @@ class PackagesPage extends StatelessWidget {
                 context.push(AppRoutes.bookingConsultant);
               },
               c: c,
-            ),
+            );
+          }),
       ],
     );
   }
