@@ -33,9 +33,10 @@ class SchedulePage extends StatelessWidget {
     final schedule = context.watch<ScheduleCubit>().state;
     final draft = context.watch<BookingDraftCubit>().state;
     final c = context.col;
+    final compact = draft.isDirect || draft.isFromSubscription;
     return ScreenBody(children: [
       BackHeader(tr('chooseSlot')),
-      const WizardSteps(2),
+      WizardSteps(compact ? 1 : 2, compact: compact),
       _Calendar(
         month: schedule.month,
         enabled: schedule.dates.toSet(),

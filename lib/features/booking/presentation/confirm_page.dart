@@ -11,6 +11,7 @@ import '../../../core/theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../l10n/strings.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import '../../home/cubit/home_cubit.dart';
 import '../../profile/models/saved_card.dart';
 import '../../profile/models/client_location.dart';
 import '../../profile/repo/profile_repository.dart';
@@ -33,6 +34,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
   int? _selectedCardId;
   int? _selectedLocationId;
   bool _useNewCard = true;
+  bool _saveCard = true;
   bool _loadingCards = false;
   bool _cardsLoaded = false;
   bool _loadingLocations = false;
@@ -122,8 +124,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
     }
 
     final draft = context.read<BookingDraftCubit>().state;
-    final requiresPayment =
-        !AppConfig.useMock && (draft.quote?.requiresPayment ?? true);
+    final requiresPayment = !AppConfig.useMock && draft.requiresPaymentStep;
     String? cardToken;
     int? paymentMethodId;
     if (requiresPayment) {
@@ -161,6 +162,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
       clientLocationId: _selectedLocationId,
       paymentMethodId: paymentMethodId,
       cardToken: cardToken,
+      saveCard: _useNewCard && _saveCard,
     );
     if (!context.mounted || result == null) return;
     await result.fold<Future<void>>((created) async {
@@ -190,6 +192,8 @@ class _ConfirmPageState extends State<ConfirmPage> {
           (created.paymentStatus == 'paid' ||
               created.paymentStatus == null ||
               !requiresPayment)) {
+        await getIt<HomeCubit>().load();
+        if (!context.mounted) return;
         context.push(AppRoutes.bookingSuccess, extra: booking);
       } else {
         showToast(context, tr('paymentPendingInfo'), icon: Icons.schedule);
@@ -202,6 +206,18 @@ class _ConfirmPageState extends State<ConfirmPage> {
       }
       if (failure.isPaymentPending) {
         showToast(context, tr('paymentPendingInfo'), icon: Icons.schedule);
+        return;
+      }
+      if (failure.isConsultantPriceRequired) {
+        showToast(context, tr('noConsultantPrice'), error: true);
+        return;
+      }
+      if (failure.isSubscriptionExhausted) {
+        showToast(context, tr('subscriptionExhausted'), error: true);
+        return;
+      }
+      if (failure.isSubscriptionInactive) {
+        showToast(context, tr('subscriptionInactive'), error: true);
         return;
       }
       showToast(context, failure.message, error: true);
@@ -217,6 +233,8 @@ class _ConfirmPageState extends State<ConfirmPage> {
         if (data.status == 'paid') {
           final booking = data.booking;
           if (booking != null) {
+            await getIt<HomeCubit>().load();
+            if (!context.mounted) return;
             context.push(AppRoutes.bookingSuccess, extra: booking);
           } else {
             showToast(context, tr('paymentPendingInfo'), icon: Icons.schedule);
@@ -258,35 +276,48 @@ class _ConfirmPageState extends State<ConfirmPage> {
     final date = draft.date;
     final slot = draft.slot;
     final quote = draft.quote;
+    final compact = draft.isDirect || draft.isFromSubscription;
+    final serviceName = draft.isDirect
+        ? tr('directConsultation')
+        : (draft.isFromSubscription
+            ? (draft.subscription?.package.name ?? tr('paidBySub'))
+            : (package?.name ?? '—'));
     final total = quote?.amountFormatted.isNotEmpty == true
         ? quote!.amountFormatted
-        : (package?.priceFormatted ?? '—');
-    final hasAll =
-        package != null && consultant != null && date != null && slot != null;
+        : (draft.isDirect
+            ? (consultant?.priceLabel.isNotEmpty == true
+                ? consultant!.priceLabel
+                : '—')
+            : (package?.priceFormatted ?? '—'));
+    final showPayment = !AppConfig.useMock && draft.requiresPaymentStep;
+    final hasAll = draft.readyForConfirm;
 
     return ScreenBody(children: [
       BackHeader(tr('confirmBooking')),
-      const WizardSteps(3),
+      WizardSteps(compact ? 2 : 3, compact: compact),
       Container(
         decoration: cardDeco(context, radius: 14),
         padding: const EdgeInsets.all(14),
         margin: const EdgeInsets.only(bottom: 12),
         child: Column(children: [
-          _SumRow(tr('sumService'), package?.name ?? '—'),
+          _SumRow(tr('sumService'), serviceName),
           _SumRow(tr('sumConsultant'), consultant?.name ?? '—'),
           _SumRow(tr('sumDate'), date == null ? '—' : locDate(date)),
           _SumRow(tr('sumTime'), slot?.label ?? '—'),
           _SumRow(
             tr('sumTotal'),
-            quote?.coveredBySubscription == true ? tr('paidBySub') : total,
+            quote?.coveredBySubscription == true || draft.isFromSubscription
+                ? tr('paidBySub')
+                : total,
             totalRow: true,
             last: true,
           ),
         ]),
       ),
-      if (quote != null &&
-          !quote.requiresPayment &&
-          quote.coveredBySubscription)
+      if (draft.isFromSubscription ||
+          (quote != null &&
+              !quote.requiresPayment &&
+              quote.coveredBySubscription))
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(children: [
@@ -297,7 +328,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
                 style: TextStyle(fontSize: 10, color: c.stone)),
           ]),
         ),
-      if (!AppConfig.useMock && quote?.requiresPayment != false) ...[
+      if (showPayment) ...[
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
           child: Align(
@@ -326,6 +357,23 @@ class _ConfirmPageState extends State<ConfirmPage> {
             selected: _useNewCard,
             onTap: () => setState(() => _useNewCard = true),
           ),
+          if (_useNewCard)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _saveCard,
+                onChanged: (value) =>
+                    setState(() => _saveCard = value ?? true),
+                title: Text(
+                  tr('saveCard'),
+                  style: TextStyle(fontSize: 11, color: c.text),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: c.accent,
+              ),
+            ),
         ],
       ],
       Padding(

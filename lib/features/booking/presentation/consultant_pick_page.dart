@@ -18,17 +18,41 @@ class ConsultantPickPage extends StatelessWidget {
     final consultants = context.watch<ConsultantsCubit>().state;
     final draft = context.watch<BookingDraftCubit>().state;
     final c = context.col;
+    final step = draft.isDirect || draft.isFromSubscription ? 0 : 1;
     return ScreenBody(children: [
       BackHeader(tr('chooseConsultant')),
-      const WizardSteps(1),
+      WizardSteps(step, compact: draft.isDirect || draft.isFromSubscription),
+      if (draft.isFromSubscription && draft.subscription != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: cardDeco(context, radius: 12),
+            child: Text(
+              draft.subscription!.isUnlimited
+                  ? tr('coveredByPackage')
+                  : '${tr('coveredByPackage')} · ${tr('sessionsRemaining')} ${locNum(draft.subscription!.consultationsRemaining ?? 0)} ${tr('sessionsUnit')}',
+              style: TextStyle(fontSize: 10, color: c.stone),
+            ),
+          ),
+        ),
       if (consultants == null)
         const SkeletonRows()
+      else if (consultants.isEmpty)
+        EmptyState(Icons.person_outline, tr('noConsultants'))
       else
         for (final staff in consultants)
           _ConsultantPick(
             staff: staff,
             selected: draft.consultant?.id == staff.id,
-            onTap: () => context.read<BookingDraftCubit>().pickConsultant(staff),
+            directMode: draft.isDirect,
+            onTap: () {
+              if (draft.isDirect && !staff.canBookDirect) {
+                showToast(context, tr('noConsultantPrice'), error: true);
+                return;
+              }
+              context.read<BookingDraftCubit>().pickConsultant(staff);
+            },
             c: c,
           ),
       AppButton(
@@ -44,71 +68,86 @@ class ConsultantPickPage extends StatelessWidget {
 class _ConsultantPick extends StatelessWidget {
   final Consultant staff;
   final bool selected;
+  final bool directMode;
   final VoidCallback onTap;
   final AppColors c;
 
   const _ConsultantPick({
     required this.staff,
     required this.selected,
+    required this.directMode,
     required this.onTap,
     required this.c,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: cardDeco(
-          context,
-          radius: 14,
-          fill: selected ? c.pickOn : null,
-          border: selected ? AppColors.gold : null,
-        ),
-        child: Row(children: [
-          PersonAvatar(avatarInitial(staff.name)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  staff.name,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.text),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  staff.title.isEmpty ? staff.specialization : staff.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 9, color: c.stone),
-                ),
-                const SizedBox(height: 4),
-                Row(children: [
-                  const Icon(Icons.star, size: 12, color: AppColors.gold),
-                  const SizedBox(width: 3),
+    final disabled = directMode && !staff.canBookDirect;
+    return Opacity(
+      opacity: disabled ? 0.55 : 1,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: cardDeco(
+            context,
+            radius: 14,
+            fill: selected ? c.pickOn : null,
+            border: selected ? AppColors.gold : null,
+          ),
+          child: Row(children: [
+            PersonAvatar(
+              avatarInitial(staff.name),
+              imageUrl: staff.avatarUrl,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    staff.rating.toStringAsFixed(1),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.gold,
+                    staff.name,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
                     ),
                   ),
-                  Flexible(
-                    child: Text(
-                      ' · ${staff.jobsText}',
+                  const SizedBox(height: 2),
+                  Text(
+                    staff.title.isEmpty ? staff.specialization : staff.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9, color: c.stone),
+                  ),
+                  if (staff.specialization.isNotEmpty &&
+                      staff.title.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      staff.specialization,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 9, color: c.stone),
                     ),
-                  ),
-                ]),
-              ],
+                  ],
+                  if (directMode) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      staff.canBookDirect
+                          ? staff.priceLabel
+                          : tr('noConsultantPrice'),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: staff.canBookDirect ? c.accent : c.stone,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          RadioDot(selected),
-        ]),
+            RadioDot(selected),
+          ]),
+        ),
       ),
     );
   }

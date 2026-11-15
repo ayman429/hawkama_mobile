@@ -105,6 +105,26 @@ class ApiClient {
   Future<dynamic> get(String path, [Map<String, dynamic>? query]) =>
       _unwrap(() => _dio.get(path, queryParameters: query));
 
+  /// Like [get], but also returns top-level `meta` (pagination).
+  Future<ApiEnvelope> getEnvelope(String path, [Map<String, dynamic>? query]) async {
+    try {
+      final response = await _dio.get<dynamic>(path, queryParameters: query);
+      final body = response.data;
+      if (body is Map<String, dynamic>) {
+        return ApiEnvelope(
+          data: body['data'],
+          meta: body['meta'] is Map
+              ? Map<String, dynamic>.from(body['meta'] as Map)
+              : const {},
+        );
+      }
+      return ApiEnvelope(data: body);
+    } on DioException catch (error) {
+      if (error.error is ApiException) throw error.error as ApiException;
+      throw _toApiException(error);
+    }
+  }
+
   Future<dynamic> post(String path, [Object? data]) =>
       _unwrap(() => _dio.post(path, data: data));
 
@@ -236,6 +256,23 @@ class ApiResponse {
   final dynamic rawBody;
 
   const ApiResponse(this.statusCode, this.data, this.rawBody);
+}
+
+class ApiEnvelope {
+  final dynamic data;
+  final Map<String, dynamic> meta;
+
+  const ApiEnvelope({required this.data, this.meta = const {}});
+
+  int get currentPage => meta['current_page'] is int
+      ? meta['current_page'] as int
+      : int.tryParse('${meta['current_page']}') ?? 1;
+
+  int get lastPage => meta['last_page'] is int
+      ? meta['last_page'] as int
+      : int.tryParse('${meta['last_page']}') ?? 1;
+
+  bool get hasMore => currentPage < lastPage;
 }
 
 /// The interceptor reads the token from here so it does not import auth.

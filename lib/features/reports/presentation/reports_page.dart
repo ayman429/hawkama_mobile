@@ -27,6 +27,11 @@ class ReportsPage extends StatelessWidget {
     switch (result) {
       case Err(:final failure):
         if (failure.code == 'BUSY') return;
+        if (failure.statusCode == 404) {
+          showToast(context, tr('reportPreparing'), error: true);
+          context.read<ReportsCubit>().load();
+          return;
+        }
         showToast(
           context,
           failure.statusCode != null ? failure.message : tr('reportDownloadFailed'),

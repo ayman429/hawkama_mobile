@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/di.dart';
 import '../../../core/network/failure.dart';
 import '../../../core/network/result.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import '../../home/cubit/home_cubit.dart';
 import '../models/booking.dart';
 import '../repo/booking_repository.dart';
 
@@ -62,11 +64,12 @@ class BookingsCubit extends Cubit<BookingsState> {
     ));
   }
 
-  Future<Failure?> cancel(int id) async {
-    final result = await _repository.cancelBooking(id);
+  Future<Failure?> cancel(int id, {String? reason}) async {
+    final result = await _repository.cancelBooking(id, reason: reason);
     switch (result) {
       case Success():
         await load();
+        await getIt<HomeCubit>().load();
         return null;
       case Err(:final failure):
         return failure;

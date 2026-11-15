@@ -74,7 +74,7 @@ class _BookingsPageState extends State<BookingsPage> {
                     onCta: _tab == 0
                         ? () {
                             context.read<BookingDraftCubit>().reset();
-                            context.push(AppRoutes.bookingService);
+                            context.push(AppRoutes.bookingType);
                           }
                         : null,
                   )
@@ -130,11 +130,28 @@ class _BookingCard extends StatelessWidget {
   const _BookingCard(this.booking);
 
   Future<void> _cancel(BuildContext context) async {
+    final reasonController = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('cancelTitle'), style: amiri(size: 15)),
-        content: Text(tr('cancelBody'), style: const TextStyle(fontSize: 11)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tr('cancelBody'), style: const TextStyle(fontSize: 11)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: reasonController,
+              maxLines: 2,
+              style: const TextStyle(fontSize: 12),
+              decoration: InputDecoration(
+                hintText: tr('cancelReasonHint'),
+                hintStyle: const TextStyle(fontSize: 11),
+              ),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -147,8 +164,13 @@ class _BookingCard extends StatelessWidget {
         ],
       ),
     );
+    final reason = reasonController.text;
+    reasonController.dispose();
     if (ok != true || !context.mounted) return;
-    final failure = await context.read<BookingsCubit>().cancel(booking.id);
+    final failure = await context.read<BookingsCubit>().cancel(
+          booking.id,
+          reason: reason,
+        );
     if (!context.mounted) return;
     if (failure == null) {
       showToast(context, tr('cancelDone'));
@@ -169,7 +191,7 @@ class _BookingCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(
-              booking.package?.name ?? booking.reference,
+              booking.serviceTitle,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
@@ -197,7 +219,13 @@ class _BookingCard extends StatelessWidget {
               fontSize: 10,
               onTap: upcoming
                   ? () => context.push(AppRoutes.bookingDetailOf(booking.id))
-                  : () => context.read<ShellCubit>().select(2),
+                  : () {
+                      if (booking.reportStatus == 'pending') {
+                        showToast(context, tr('reportPreparing'));
+                        return;
+                      }
+                      context.read<ShellCubit>().select(2);
+                    },
             ),
           ),
           const SizedBox(width: 8),
@@ -211,7 +239,7 @@ class _BookingCard extends StatelessWidget {
                   ? () => _cancel(context)
                   : () {
                       context.read<BookingDraftCubit>().reset();
-                      context.push(AppRoutes.bookingConsultant);
+                      context.push(AppRoutes.bookingType);
                     },
             ),
           ),

@@ -8,11 +8,15 @@ import '../features/auth/presentation/login_page.dart';
 import '../features/booking/cubit/booking_detail_cubit.dart';
 import '../features/booking/cubit/booking_draft_cubit.dart';
 import '../features/booking/cubit/bookings_cubit.dart';
+import '../features/booking/cubit/consultants_browse_cubit.dart';
 import '../features/booking/cubit/wizard_cubits.dart';
 import '../features/booking/models/booking.dart';
 import '../features/booking/presentation/booking_detail_page.dart';
+import '../features/booking/presentation/booking_type_page.dart';
 import '../features/booking/presentation/confirm_page.dart';
 import '../features/booking/presentation/consultant_pick_page.dart';
+import '../features/booking/presentation/consultant_profile_page.dart';
+import '../features/booking/presentation/consultants_page.dart';
 import '../features/booking/presentation/schedule_page.dart';
 import '../features/booking/presentation/service_pick_page.dart';
 import '../features/booking/presentation/success_page.dart';
@@ -40,6 +44,7 @@ import '../features/splash/presentation/splash_page.dart';
 import '../features/support/cubit/support_cubit.dart';
 import '../features/support/presentation/contact_page.dart';
 import '../features/support/repo/support_repository.dart';
+import '../l10n/strings.dart';
 import 'di.dart';
 import 'routes.dart';
 
@@ -122,6 +127,27 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
+      path: AppRoutes.bookingType,
+      builder: (_, __) => const BookingTypePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.consultants,
+      builder: (_, __) => BlocProvider(
+        create: (_) => ConsultantsBrowseCubit(getIt<BookingRepository>()),
+        child: const ConsultantsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.consultantProfile,
+      builder: (_, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+        return BlocProvider(
+          create: (_) => ScheduleCubit(getIt<BookingRepository>()),
+          child: ConsultantProfilePage(consultantId: id),
+        );
+      },
+    ),
+    GoRoute(
       path: AppRoutes.bookingService,
       builder: (_, __) => BlocProvider(
         create: (_) => WizardPackagesCubit(getIt<PackagesRepository>()),
@@ -190,7 +216,11 @@ final appRouter = GoRouter(
         final draft = getIt<BookingDraftCubit>().state;
         return SuccessPage(
           booking: extra,
-          serviceName: draft.package?.name ?? extra.package?.name ?? '—',
+          serviceName: draft.isDirect
+              ? tr('directConsultation')
+              : (draft.package?.name ??
+                  draft.subscription?.package.name ??
+                  extra.serviceTitle),
           consultantName: draft.consultant?.name ?? extra.consultant?.name ?? '—',
         );
       },

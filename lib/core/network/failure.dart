@@ -32,4 +32,7 @@ class Failure {
 
   bool get isSlotGone => code == 'SLOT_NOT_AVAILABLE';
   bool get isPaymentPending => code == 'PAYMENT_PENDING_CONFIRMATION';
+  bool get isConsultantPriceRequired => code == 'CONSULTANT_PRICE_REQUIRED';
+  bool get isSubscriptionExhausted => code == 'SUBSCRIPTION_EXHAUSTED';
+  bool get isSubscriptionInactive => code == 'SUBSCRIPTION_INACTIVE';
 }

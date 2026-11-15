@@ -288,7 +288,7 @@ class HomePage extends StatelessWidget {
 
   void _startBooking(BuildContext context) {
     context.read<BookingDraftCubit>().reset();
-    context.push(AppRoutes.bookingService);
+    context.push(AppRoutes.bookingType);
   }
 }
 
@@ -368,7 +368,7 @@ class _HeroCard extends StatelessWidget {
           Text(tr('nextBooking'), style: const TextStyle(fontSize: 9, color: Colors.white70)),
           const SizedBox(height: 2),
           Text(
-            booking.package?.name ?? tr('nextBooking'),
+            booking.serviceTitle,
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,

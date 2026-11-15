@@ -357,16 +357,21 @@ class IconBox extends StatelessWidget {
 /// `.avatar` — Ø40 deep-green circle with gold initial (or gold variant).
 class PersonAvatar extends StatelessWidget {
   final String initial;
+  final String? imageUrl;
   final double size, fontSize;
   final bool gold;
   const PersonAvatar(this.initial,
-      {super.key, this.size = 40, this.fontSize = 15, this.gold = false});
+      {super.key,
+      this.imageUrl,
+      this.size = 40,
+      this.fontSize = 15,
+      this.gold = false});
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
     final c = context.col;
-    return Container(
+    final fallback = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -382,6 +387,17 @@ class PersonAvatar extends StatelessWidget {
                   : (dark ? c.accent : AppColors.goldLight),
               fontWeight: FontWeight.w800,
               fontSize: fontSize)),
+    );
+    final url = imageUrl?.trim();
+    if (url == null || url.isEmpty) return fallback;
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      ),
     );
   }
 }
@@ -488,19 +504,22 @@ class AppField extends StatelessWidget {
 
 class WizardSteps extends StatelessWidget {
   final int active;
-  const WizardSteps(this.active, {super.key});
+  final bool compact;
+  const WizardSteps(this.active, {super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final c = context.col;
-    final labels = [
-      tr('stepService'),
-      tr('stepConsultant'),
-      tr('stepSlot'),
-      tr('stepConfirm')
-    ];
+    final labels = compact
+        ? [tr('stepConsultant'), tr('stepSlot'), tr('stepConfirm')]
+        : [
+            tr('stepService'),
+            tr('stepConsultant'),
+            tr('stepSlot'),
+            tr('stepConfirm'),
+          ];
     final children = <Widget>[];
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < labels.length; i++) {
       final on = i <= active;
       if (i > 0) {
         children.add(Expanded(

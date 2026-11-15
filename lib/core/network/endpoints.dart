@@ -10,6 +10,7 @@ class Endpoints {
   static const bookings = '/client/bookings';
   static const dashboard = '/client/dashboard';
   static const reports = '/client/reports';
+  static const subscriptions = '/client/subscriptions';
   static const activeSubscriptions = '/client/subscriptions/active';
   static const notifications = '/client/notifications';
   static const unreadCount = '/client/notifications/unread-count';
@@ -23,6 +24,8 @@ class Endpoints {
   static String verifyPayment(int paymentId) =>
       '/client/payments/$paymentId/verify';
 
+  static String consultant(int id) => '/public/consultants/$id';
+
   static String availableDates(int consultantId) =>
       '/public/consultants/$consultantId/available-dates';
 
@@ -32,6 +35,9 @@ class Endpoints {
   static String booking(int id) => '/client/bookings/$id';
 
   static String cancelBooking(int id) => '/client/bookings/$id/cancel';
+
+  static String subscriptionBookings(int subscriptionId) =>
+      '/client/subscriptions/$subscriptionId/bookings';
 
   static String location(int id) => '/client/locations/$id';
 

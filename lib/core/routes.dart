@@ -12,6 +12,11 @@ class AppRoutes {
   static const bookingConfirm = '/booking/confirm';
   static const bookingSuccess = '/booking/success';
   static const bookingDetail = '/bookings/:id';
+  static const consultants = '/consultants';
+  static const consultantProfile = '/consultants/:id';
+  static const bookingType = '/booking/type';
+
+  static String consultantProfileOf(int id) => '/consultants/$id';
   static const personalData = '/profile/personal';
   static const addresses = '/profile/addresses';
   static const paymentMethods = '/profile/payment-methods';

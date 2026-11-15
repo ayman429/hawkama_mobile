@@ -37,6 +37,12 @@ class PackagesPage extends StatelessWidget {
                   .firstOrNull,
               onPick: () {
                 final draft = context.read<BookingDraftCubit>();
+                final active = subscription;
+                if (active != null && active.canBook) {
+                  draft.startFromSubscription(active);
+                  context.push(AppRoutes.consultants);
+                  return;
+                }
                 draft.reset();
                 draft.pickPackage(package);
                 context.push(AppRoutes.bookingConsultant);

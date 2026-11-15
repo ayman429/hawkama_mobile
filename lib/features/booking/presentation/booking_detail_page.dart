@@ -75,7 +75,7 @@ class _DetailCard extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text(
-                booking.package?.name ?? booking.reference,
+                booking.serviceTitle,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,

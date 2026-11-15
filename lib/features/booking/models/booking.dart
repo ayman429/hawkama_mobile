@@ -54,7 +54,13 @@ class Booking {
   bool get isUpcoming => status == 'pending' || status == 'pending_payment';
   bool get isCancelled => status == 'cancelled';
   bool get hasReport => reportStatus == 'uploaded';
+  bool get isDirect => package == null;
   String get dateTimeLabel => date.isEmpty ? '' : locDateTimeSlot(date, time);
+
+  /// Package name, or a localized fallback for direct bookings.
+  String get serviceTitle =>
+      package?.name.isNotEmpty == true ? package!.name : tr('directConsultation');
+
 
   factory Booking.fromJson(Map<String, dynamic> json) {
     final consultant = asMap(json['consultant']);
@@ -139,6 +145,7 @@ class BookingCreateResult {
   final String? transactionUrl;
   final int? paymentId;
   final bool pendingConfirmation;
+  final Object? updatedSubscription;
 
   const BookingCreateResult({
     required this.booking,
@@ -146,6 +153,7 @@ class BookingCreateResult {
     this.transactionUrl,
     this.paymentId,
     this.pendingConfirmation = false,
+    this.updatedSubscription,
   });
 
   bool get needs3ds =>

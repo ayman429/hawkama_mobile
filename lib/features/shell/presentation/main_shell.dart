@@ -77,7 +77,7 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: _GlassNavBar(
         onBook: () {
           context.read<BookingDraftCubit>().reset();
-          context.push(AppRoutes.bookingService);
+          context.push(AppRoutes.bookingType);
         },
         items: [
           _NavSpec(Icons.home_outlined, Icons.home_rounded, tr('tabHome'),
