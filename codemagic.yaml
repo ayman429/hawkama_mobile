@@ -1,0 +1,22 @@
+workflows:
+  android-release:
+    name: Android Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.38.5
+      vars:
+        PACKAGE_NAME: "com.example.hawkama_client"
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Patch pdfrx_engine null-safety
+        script: |
+          dart run tool/patch_pdfrx_engine.dart
+      - name: Build Android APK
+        script: |
+          flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/bundle/**/*.aab
