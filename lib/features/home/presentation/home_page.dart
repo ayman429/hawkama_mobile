@@ -12,6 +12,7 @@ import '../../../l10n/strings.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../booking/cubit/booking_draft_cubit.dart';
 import '../../booking/models/booking.dart';
+import '../../booking/models/consultant.dart';
 import '../../packages/models/consult_package.dart';
 import '../../shell/cubit/shell_cubit.dart';
 import '../cubit/home_cubit.dart';
@@ -190,6 +191,34 @@ class HomePage extends StatelessWidget {
                       context.push(AppRoutes.packages);
                     }),
                   ]),
+                  if (home.directConsultants.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    SectionHeader(
+                      tr('bookDirect'),
+                      action: tr('viewAll'),
+                      onAction: () => _openDirectConsultants(context),
+                    ),
+                    Text(
+                      tr('homeDirectSub'),
+                      style: TextStyle(fontSize: 10, color: c.stone),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 168,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: home.directConsultants.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (_, index) {
+                          final staff = home.directConsultants[index];
+                          return _DirectConsultantCard(
+                            staff: staff,
+                            onTap: () => _openDirectProfile(context, staff),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   SizedBox(
                     height: 148,
@@ -289,6 +318,18 @@ class HomePage extends StatelessWidget {
   void _startBooking(BuildContext context) {
     context.read<BookingDraftCubit>().reset();
     context.push(AppRoutes.bookingType);
+  }
+
+  void _openDirectConsultants(BuildContext context) {
+    context.read<BookingDraftCubit>().startDirect();
+    context.push(AppRoutes.consultants);
+  }
+
+  void _openDirectProfile(BuildContext context, Consultant staff) {
+    final draft = context.read<BookingDraftCubit>();
+    draft.startDirect();
+    draft.pickConsultant(staff);
+    context.push(AppRoutes.consultantProfileOf(staff.id));
   }
 }
 
@@ -615,6 +656,87 @@ class _CountTile extends StatelessWidget {
                 ),
               ),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectConsultantCard extends StatelessWidget {
+  final Consultant staff;
+  final VoidCallback onTap;
+
+  const _DirectConsultantCard({
+    required this.staff,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.col;
+    final canBook = staff.canBookDirect;
+    return Opacity(
+      opacity: canBook ? 1 : 0.72,
+      child: GestureDetector(
+        onTap: canBook
+            ? onTap
+            : () => showToast(context, tr('noConsultantPrice'), error: true),
+        child: Container(
+          width: 148,
+          padding: const EdgeInsets.all(12),
+          decoration: cardDeco(context, radius: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: PersonAvatar(
+                  avatarInitial(staff.name),
+                  imageUrl: staff.avatarUrl,
+                  size: 44,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                staff.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: c.text,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                staff.title.isEmpty ? staff.specialization : staff.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 9, color: c.stone),
+              ),
+              const Spacer(),
+              Text(
+                canBook ? staff.priceLabel : tr('noConsultantPrice'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: canBook ? 11 : 9,
+                  fontWeight: FontWeight.w800,
+                  color: canBook ? c.accent : c.stone,
+                ),
+              ),
+              const SizedBox(height: 6),
+              AppButton(
+                tr('bookNow'),
+                padV: 7,
+                fontSize: 10,
+                onTap: canBook ? onTap : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

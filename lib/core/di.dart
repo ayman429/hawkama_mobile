@@ -55,6 +55,7 @@ Future<void> initDependencies() async {
     () => HomeCubit(
       getIt<HomeRepository>(),
       getIt<PackagesRepository>(),
+      getIt<BookingRepository>(),
       getIt<NotificationsRepository>(),
       getIt<AuthCubit>(),
     ),
