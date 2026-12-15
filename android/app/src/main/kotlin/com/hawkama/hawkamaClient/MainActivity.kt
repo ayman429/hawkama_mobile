@@ -1,4 +1,4 @@
-package com.example.hawkama_client
+package com.hawkama.hawkamaClient
 
 import io.flutter.embedding.android.FlutterActivity
 

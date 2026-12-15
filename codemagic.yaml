@@ -6,7 +6,7 @@ workflows:
     environment:
       flutter: 3.38.5
       vars:
-        PACKAGE_NAME: "com.example.hawkama_client"
+        PACKAGE_NAME: "com.hawkama.hawkamaClient"
     scripts:
       - name: Get Flutter packages
         script: |
