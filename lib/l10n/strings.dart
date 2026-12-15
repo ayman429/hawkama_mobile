@@ -136,7 +136,7 @@ const _t = <String, Map<String, String>>{
   'ar': {
     // generic
     'brand': 'المتخصصون في الحوكمة والامتثال',
-    'clientPortal': 'بوابة العميل',
+    'clientPortal': 'Hawkama',
     'next': 'متابعة',
     'viewAll': 'عرض الكل',
     'cancel': 'إلغاء',
@@ -446,7 +446,7 @@ const _t = <String, Map<String, String>>{
   },
   'en': {
     'brand': 'Governance & Compliance — GCMC',
-    'clientPortal': 'Client Portal',
+    'clientPortal': 'Hawkama',
     'next': 'Continue',
     'viewAll': 'View all',
     'cancel': 'Cancel',
